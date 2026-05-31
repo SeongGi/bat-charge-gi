@@ -63,17 +63,55 @@ echo "6. Embedding Framework (Using ditto to preserve links)..."
 ditto Sparkle_Framework/Sparkle.framework "${BUNDLE}/Contents/Frameworks/Sparkle.framework"
 
 echo "7. Final Signing (Inner-to-Outer)..."
-# 격리 속성 전면 제거 (타 PC 배포 시 '손상됨' 방지의 핵심)
-find "${BUNDLE}" -name "*" -exec xattr -c {} \; || true
-xattr -cr "${BUNDLE}" || true
+# ── 7a. 격리 속성 + 리소스포크 완전 제거 ──
+find "${BUNDLE}" -exec xattr -c {} \; 2>/dev/null || true
+xattr -cr "${BUNDLE}" 2>/dev/null || true
+dot_clean "${BUNDLE}" 2>/dev/null || true
 
+# ── 7a-1. Entitlements 파일 생성 ──
+# adhoc 서명 앱 + adhoc 서명 Sparkle.framework에서 Runtime Version이 달라
+# macOS가 Library Validation으로 프레임워크 로드를 차단하는 문제를 방지합니다.
+ENTITLEMENTS="/tmp/bat-charge-gi-entitlements.plist"
+cat > "${ENTITLEMENTS}" << 'ENTEOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+</dict>
+</plist>
+ENTEOF
+
+# ── 7b. 안쪽(가장 깊은 컴포넌트)부터 바깥쪽 순서로 서명 ──
+# Sparkle XPC 서비스
+codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc" || true
+codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc" || true
+# Sparkle 내부 바이너리
 codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate" || true
 codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app" || true
+# Sparkle 프레임워크 자체
 codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle" || true
+codesign --force --options runtime --sign - "${BUNDLE}/Contents/Frameworks/Sparkle.framework" || true
+# 앱 내부 바이너리
 codesign --force --options runtime --sign - "${BUNDLE}/Contents/MacOS/smc" || true
 codesign --force --options runtime --sign - "${BUNDLE}/Contents/MacOS/com.seonggi.bat-charge-gi.helper" || true
-codesign --force --options runtime --sign - "${BUNDLE}/Contents/MacOS/bat-charge-gi" || true
-codesign --force --deep --options runtime --sign - "${BUNDLE}"
+# ★ 앱 본체는 disable-library-validation entitlement 적용
+codesign --force --options runtime --entitlements "${ENTITLEMENTS}" --sign - "${BUNDLE}/Contents/MacOS/bat-charge-gi" || true
+# 최종 번들 전체 서명 (entitlements 포함)
+codesign --force --deep --options runtime --entitlements "${ENTITLEMENTS}" --sign - "${BUNDLE}"
+
+# ── 7c. 서명 검증 ──
+echo "   Verifying code signature..."
+if codesign --verify --deep --strict "${BUNDLE}" 2>&1; then
+    echo "   ✅ Code signature VALID"
+else
+    echo "   ⚠️ Code signature verification failed, attempting repair..."
+    xattr -cr "${BUNDLE}" 2>/dev/null || true
+    dot_clean "${BUNDLE}" 2>/dev/null || true
+    codesign --force --deep --options runtime --sign - "${BUNDLE}"
+    codesign --verify --deep --strict "${BUNDLE}" 2>&1 && echo "   ✅ Repaired!" || echo "   ❌ Still invalid"
+fi
 
 rm -f helper_bin main_bin
 echo "--------------------------------------------------"

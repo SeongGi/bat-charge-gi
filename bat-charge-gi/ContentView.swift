@@ -711,8 +711,8 @@ struct ContentView: View {
             <key>ProgramArguments</key>
             <array>
                 <string>/usr/bin/open</string>
-                <string>-a</string>
-                <string>bat-charge-gi</string>
+                <string>-b</string>
+                <string>com.seonggi.bat-charge-gi</string>
             </array>
             <key>RunAtLoad</key>
             <true/>

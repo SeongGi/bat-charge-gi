@@ -94,8 +94,8 @@ cat > "${TEMP_APPCAST}" << APPCAST_HEADER
              <title>Version ${NEW_VERSION}</title>
              <description><![CDATA[
              <ul>
-                 <li><b>[버그수정]</b> 초기 부팅 시 상단 메뉴바에 아이콘이 중복으로 생성되던 현상을 해결했습니다.</li>
-                 <li><b>[안정성]</b> 백그라운드 데몬과의 연동 신뢰성을 향상시키고 전반적인 앱 구동 안정성을 개선했습니다.</li>
+                 <li><b>[버그 수정]</b> 초기 부팅 및 앱 활성화 시 불필요하게 빈 설정 창("bat-charge-gi 설정")이 나타나던 버그를 해결했습니다.</li>
+                 <li><b>[안정성]</b> 백그라운드 윈도우 감지 옵저버를 추가하여 불필요한 빈 창 노출을 즉시 차단하도록 개선했습니다.</li>
              </ul>
              ]]></description>
              <pubDate>${PUB_DATE}</pubDate>
@@ -158,11 +158,15 @@ echo "   ✅ Git 푸시 시도 완료 (수동 확인 필요)"
 # ── 7단계: GitHub Release 생성 + DMG 업로드 ──
 echo "[7/7] GitHub Release 생성 및 DMG 업로드 중..."
 # 이미 존재하는 태그일 경우를 대비해 || true 유지하지만 에러는 출력
-gh release create "v${NEW_VERSION}" \
+/opt/homebrew/bin/gh release create "v${NEW_VERSION}" \
     --title "v${NEW_VERSION}" \
-    --notes "bat-charge-gi v${NEW_VERSION} 릴리스 (중복 아이콘 및 재부팅 연결 문제 해결)" || true
+    --notes "bat-charge-gi v${NEW_VERSION} 릴리스
 
-gh release upload "v${NEW_VERSION}" "${APP_NAME}.dmg" --clobber
+## 주요 변경사항
+- **[버그 수정]** 초기 부팅 및 앱 활성화 시 불필요한 빈 설정 창('bat-charge-gi 설정')이 노출되는 현상을 해결했습니다.
+- **[안정성]** 백그라운드 윈도우 모니터링 로직을 강화하여 불필요한 창 노출을 차단했습니다." || true
+
+/opt/homebrew/bin/gh release upload "v${NEW_VERSION}" "${APP_NAME}.dmg" --clobber
 
 echo ""
 echo "🎉🎉🎉 v${NEW_VERSION} 릴리스 완료! 🎉🎉🎉"
