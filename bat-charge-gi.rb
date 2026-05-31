@@ -1,6 +1,6 @@
 cask "bat-charge-gi" do
-  version "3.1.6"
-  sha256 "cdfe3c4aeba3334bac83fd4edc448acb9fda7aeab134cbc7c1a3516ec650bce9"
+  version "3.1.7"
+  sha256 "016a29b0277c9b13d57da2b981ac91ad54dc9b07cb78e49b08f0fccba0f6f465"
 
   url "https://github.com/SeongGi/bat-charge-gi/releases/download/v#{version}/bat-charge-gi.dmg"
   name "bat-charge-gi"

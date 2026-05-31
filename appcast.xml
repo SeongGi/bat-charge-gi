@@ -3,6 +3,22 @@
     <channel>
         <title>bat-charge-gi 업데이트</title>
          <item>
+             <title>Version 3.1.7</title>
+             <description><![CDATA[
+             <ul>
+                 <li><b>[버그 수정]</b> 초기 부팅 및 앱 활성화 시 불필요하게 빈 설정 창("bat-charge-gi 설정")이 나타나던 버그를 해결했습니다.</li>
+                 <li><b>[안정성]</b> 백그라운드 윈도우 감지 옵저버를 추가하여 불필요한 빈 창 노출을 즉시 차단하도록 개선했습니다.</li>
+             </ul>
+             ]]></description>
+             <pubDate>Sun, 31 May 2026 21:36:45 +0900</pubDate>
+             <enclosure url="https://github.com/SeongGi/bat-charge-gi/releases/download/v3.1.7/bat-charge-gi.dmg"
+                        sparkle:version="3.1.7"
+                        sparkle:shortVersionString="3.1.7"
+                        type="application/octet-stream"
+                        length="1401654"
+                        sparkle:edSignature="9WKlyO6pHd2vCnkqIGBRyr5qP8r/+ULExw0lj136d4IZdpPpq7YN72XklZ+sDvSxR74DGQJdtT818dMwIWZ2CQ==" />
+         </item>
+         <item>
              <title>Version 3.1.6</title>
              <description><![CDATA[
              <ul>
