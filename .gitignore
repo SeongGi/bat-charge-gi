@@ -4,3 +4,7 @@ build/
 *.zip
 test_*/
 *test*
+
+# 서명키는 저장소에 두지 않습니다
+*.key
+*.pem

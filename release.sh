@@ -14,10 +14,10 @@ if [ -z "$NEW_VERSION" ]; then
     exit 1
 fi
 
-if [ -f "sparkle_priv.key" ]; then
-    PRIVATE_KEY=$(cat sparkle_priv.key)
-else
-    echo "❌ sparkle_priv.key 파일이 존재하지 않습니다. 종료합니다."
+# Sparkle 서명키는 저장소에 두지 않습니다. 기본은 로그인 키체인(계정 ed25519)이고,
+# 키체인에 없으면 SPARKLE_KEY_FILE에 저장소 밖의 키 파일 경로를 지정합니다.
+if [ -n "${SPARKLE_KEY_FILE:-}" ] && [ ! -f "$SPARKLE_KEY_FILE" ]; then
+    echo "❌ SPARKLE_KEY_FILE 파일이 없습니다: $SPARKLE_KEY_FILE"
     exit 1
 fi
 APP_NAME="bat-charge-gi"
@@ -54,20 +54,12 @@ echo "   ✅ DMG 생성 완료"
 
 # ── 4단계: Sparkle EdDSA 서명 ──
 echo "[4/7] Sparkle EdDSA 서명 생성 중..."
-# 1. 우선 키체인(keychain)을 사용하여 서명을 시도합니다. (가장 권장되는 방식)
-SIGN_OUTPUT=$(Sparkle_Framework/bin/sign_update "${APP_NAME}.dmg" 2>&1)
-EXIT_CODE=$?
-
-if [ $EXIT_CODE -ne 0 ]; then
-    echo "   ⚠️ Keychain signing failed (Error: $SIGN_OUTPUT)"
-    echo "   Trying manual signing with PRIVATE_KEY..."
-    # 2. 키체인 실패 시 제공된 PRIVATE_KEY 변수를 사용해 시도합니다.
-    SIGN_OUTPUT=$(echo "$PRIVATE_KEY" | Sparkle_Framework/bin/sign_update --ed-key-file - "${APP_NAME}.dmg" 2>&1)
-    EXIT_CODE=$?
+SIGN_ARGS=()
+if [ -n "${SPARKLE_KEY_FILE:-}" ]; then
+    SIGN_ARGS=(--ed-key-file "$SPARKLE_KEY_FILE")
 fi
-
-if [ $EXIT_CODE -ne 0 ]; then
-    echo "❌ 서명 생성에 실패했습니다."
+if ! SIGN_OUTPUT=$(Sparkle_Framework/bin/sign_update ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} "${APP_NAME}.dmg" 2>&1); then
+    echo "❌ 서명 생성에 실패했습니다. 키체인의 Sparkle 키 또는 SPARKLE_KEY_FILE을 확인하세요."
     echo "   오류 내용: $SIGN_OUTPUT"
     exit 1
 fi
